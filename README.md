@@ -34,8 +34,6 @@ The `latest` tag will automatically point to the latest build. That build will s
 
 ## ISO
 
-Weekly ISO builds are produced by the [bluebuild-iso workflow](https://github.com/bogdandabeast/customfedora/actions/workflows/iso.yml) (Sundays 07:00 UTC) and published to the [isos release](https://github.com/bogdandabeast/customfedora/releases/tag/isos).
-
 To generate an ISO locally from this recipe:
 
 ```bash
