@@ -85,9 +85,19 @@ jobs:
             -e ISONAME="${ISO}" \
             -v "$PWD/work/install_set_installer.tmpl":/build-container-installer/lorax_templates/install_set_installer.tmpl \
             -v "$PWD/work":/out \
-            ghcr.io/jasonn3/build-container-installer:v1.4.0 \
+            ghcr.io/jasonn3/build-container-installer:v1.5.0 \
             -c '
               set -euo pipefail
+              # The image ships a snapshot of upstream lorax tags. A newly
+              # released Fedora major (e.g. 45) can be missing from it, which
+              # makes the lorax target fail with "pathspec 'tags/' did not
+              # match". Refresh tags from upstream first when needed.
+              if ! git -C external/lorax tag -l "lorax-${FEVER}.*" | grep -q .; then
+                echo "Refreshing lorax tags for Fedora ${FEVER}"
+                git -C external/lorax fetch --tags --force origin
+              fi
+              git -C external/lorax tag -l "lorax-${FEVER}.*" | grep -q . \
+                || { echo "FAIL: no lorax tag for Fedora ${FEVER}" >&2; exit 1; }
               make VARIANT=Kinoite VERSION="$FEVER" \
                 SECURE_BOOT_KEY_URL=https://github.com/ublue-os/bazzite/raw/main/secure_boot.der \
                 ENROLLMENT_PASSWORD=universalblue \

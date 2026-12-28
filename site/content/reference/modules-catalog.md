@@ -21,7 +21,7 @@ Modules are the only way the recipe changes the image. This catalog lists each t
 | `script` | Run a build-time shell script | `scripts: [downloadlatestwinboatrpm.sh]` — fetches WinBoat RPM from GitHub |
 | `systemd` | Enable units at build time | `system.enabled: [warp-svc, brew-install-*.service, docker.socket, scx.service]` |
 | `brew` | Install Linuxbrew (first-boot `brew-setup.service`) | `brew-analytics: false` — fish/lazygit/bun then via brew services |
-| `default-flatpaks` | Declare Flatpaks (system + user) | `boot-install: true` list: Brave, Librewolf, Steam, VLC, KeePassXC… |
+| `default-flatpaks` | Declare Flatpaks (system + user) | `configurations:` (scope system) install list: Brave, Librewolf, Steam, VLC, KeePassXC… |
 | `containerfile` | Raw `RUN` snippet when dnf order matters | CachyOS kernel swap: remove stock kernel, `dnf5 install --setopt=tsflags=noscripts kernel-cachyos*`, `depmod -a` |
 | `initramfs` | Regenerate initramfs after kernel swap | Last module in `recipe.niri-cachyos.yml` |
 | `akmods` | Inject kernel modules (NVIDIA open) | `base: main + nvidia-open` — only in `recipe.nvidia.yml` |
