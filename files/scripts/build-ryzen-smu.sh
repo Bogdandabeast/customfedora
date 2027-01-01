@@ -38,22 +38,31 @@ echo "Clonado ryzen_smu v${SMU_VER} (commit ${RYZEN_SMU_REV:0:12}) en ${TMP}"
 # Enlazador compatible: binutils 2.47 (Fedora 45) ya no acepta
 # --no-warn-rwx-segments, pero el Makefile del kernel 7.4 lo añade al enlazar
 # módulos externos. Si el ld del sistema no lo soporta, usamos un wrapper que
-# quita esa opción y pasa el resto tal cual.
+# quita esa opción y pasa el resto tal cual. Lo mismo para --force-group-allocation,
+# que el kernel 7.4 inyecta via CONFIG_LD_OPT_FORCE_GROUP_ALLOCATION: si el ld
+# del container no lo soporta (binutils antiguo), el enlace final del .ko falla.
 LD_BIN=$(command -v ld || true)
 MAKE_EXTRA=()
-if [ -n "${LD_BIN}" ] && ! "${LD_BIN}" --no-warn-rwx-segments -v >/dev/null 2>&1; then
+need_wrapper=0
+if [ -n "${LD_BIN}" ]; then
+  "${LD_BIN}" --no-warn-rwx-segments -v >/dev/null 2>&1 || need_wrapper=1
+  "${LD_BIN}" --force-group-allocation -v >/dev/null 2>&1 || need_wrapper=1
+fi
+if [ "${need_wrapper}" = "1" ] && [ -n "${LD_BIN}" ]; then
   LD_WRAP_DIR=$(mktemp -d)
   cat > "${LD_WRAP_DIR}/ld" <<EOF
 #!/usr/bin/env bash
 args=()
 for a in "\$@"; do
-  [ "\$a" = "--no-warn-rwx-segments" ] || args+=("\$a")
+  [ "\$a" = "--no-warn-rwx-segments" ] && continue
+  [ "\$a" = "--force-group-allocation" ] && continue
+  args+=("\$a")
 done
 exec "${LD_BIN}" "\${args[@]}"
 EOF
   chmod +x "${LD_WRAP_DIR}/ld"
   MAKE_EXTRA=(LD="${LD_WRAP_DIR}/ld")
-  echo "ld ${LD_BIN} no soporta --no-warn-rwx-segments; usando wrapper ${LD_WRAP_DIR}/ld"
+  echo "ld ${LD_BIN} no soporta alguna opción del kernel 7.4; usando wrapper ${LD_WRAP_DIR}/ld"
 fi
 
 make -C "${BUILD_DIR}" M="${TMP}" "${MAKE_EXTRA[@]}" modules -j"$(nproc)" 2>&1 | tail -n 20
