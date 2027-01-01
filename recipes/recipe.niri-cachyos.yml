@@ -174,11 +174,9 @@ modules:
         - jq
         # Dependency of the Noctalia warp plugin (provides warp-cli)
         - cloudflare-warp
-        # Local LLM runtime — iGPU-compatible build (Fedora package ships
-        # ollama-vulkan and enables OLLAMA_IGPU_ENABLE=1 in its service).
-        # mesa-vulkan-drivers/vulkan-loader give the Vulkan backend an AMD ICD
-        # so the iGPU is actually usable instead of falling back to CPU.
-        - ollama
+        # Vulkan ICD for the AMD iGPU (RADV) so Ollama's Vulkan backend can
+        # use it instead of falling back to CPU. Ollama itself is installed
+        # from upstream (latest) by the containerfile module below.
         - mesa-vulkan-drivers
         - vulkan-loader
         # PAM module that auto-unlocks the GNOME keyring at SDDM login
@@ -209,18 +207,21 @@ modules:
         - firefox
         - firefox-langpacks
 
-  # Configure Ollama for the AMD iGPU (Ryzen 7730U / Barcelo): add the
-  # ollama user to render/video so it can open /dev/dri and /dev/kfd, and
-  # grant cap_perfmon so the Vulkan backend can read VRAM info (needed for
-  # scheduling when running as non-root).
+  # Install the latest Ollama (upstream) with its Vulkan backend, which is
+  # the build that detects the AMD iGPU (verified: RADV RENOIR, 8 GiB).
+  # Fedora's package is too old (0.24.0); this pulls the current release.
   - type: containerfile
     snippets:
       - |
         RUN set -eu \
+            && curl -fsSL -L https://github.com/ollama/ollama/releases/latest/download/ollama-linux-amd64.tar.zst -o /tmp/ollama.tar.zst \
+            && tar --zstd -xf /tmp/ollama.tar.zst -C /usr \
+            && rm -f /tmp/ollama.tar.zst \
+            && (id ollama >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin -U -m -d /var/lib/ollama ollama) \
             && (getent group render >/dev/null && usermod -aG render ollama || true) \
             && (getent group video >/dev/null && usermod -aG video ollama || true) \
             && (command -v setcap >/dev/null && setcap cap_perfmon+ep /usr/bin/ollama || true) \
-            && echo "Ollama configured for iGPU"
+            && echo "Ollama (latest) installed for iGPU"
 
   # Install WinBoat from its latest GitHub RPM release
   - type: script
