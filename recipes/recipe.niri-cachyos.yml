@@ -175,8 +175,12 @@ modules:
         # Dependency of the Noctalia warp plugin (provides warp-cli)
         - cloudflare-warp
         # Local LLM runtime — iGPU-compatible build (Fedora package ships
-        # ollama-vulkan and enables OLLAMA_IGPU_ENABLE=1 in its service)
+        # ollama-vulkan and enables OLLAMA_IGPU_ENABLE=1 in its service).
+        # mesa-vulkan-drivers/vulkan-loader give the Vulkan backend an AMD ICD
+        # so the iGPU is actually usable instead of falling back to CPU.
         - ollama
+        - mesa-vulkan-drivers
+        - vulkan-loader
         # PAM module that auto-unlocks the GNOME keyring at SDDM login
         # (Fedora's /etc/pam.d/sddm already references pam_gnome_keyring)
         - gnome-keyring-pam
